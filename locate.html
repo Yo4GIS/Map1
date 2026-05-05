@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Locate Example</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+
+    <style>
+        #map {
+            height: 100vh;
+        }
+    </style>
+</head>
+<body>
+
+<div id="map"></div>
+
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+<script>
+// Initialize map
+var map = L.map('map').setView([20.5937, 78.9629], 5);
+
+// Add base layer
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap'
+}).addTo(map);
+
+// Start locating
+//map.locate({ setView: true, maxZoom: 16 });
+
+// When location is found
+// map.on('locationfound', function(e) {
+//     var radius = e.accuracy;
+
+//     // Add marker
+//     L.marker(e.latlng)
+//         .addTo(map)
+//         .bindPopup("You are here<br>Accuracy: " + radius.toFixed(0) + " meters")
+//         .openPopup();
+
+//     // Add accuracy circle
+//     L.circle(e.latlng, radius).addTo(map);
+// });
+
+// If location fails
+// map.on('locationerror', function(e) {
+//     alert("Location access denied: " + e.message);
+// });
+
+// map.on('click', function (e) {
+//     alert(e.latlng);
+//         L.marker(e.latlng)
+//         .addTo(map)
+//         .bindPopup("You clicked here")
+//         .openPopup();
+
+// });
+
+map.on('click', function (e) {
+    fetch(`https://nominatim.openstreetmap.org/reverse?lat=${e.latlng.lat}&lon=${e.latlng.lng}&format=json`)
+        .then(res => res.json())
+        .then(data => {
+            L.marker(e.latlng)
+                .addTo(map)
+                .bindPopup(data.display_name)
+                .openPopup();
+        });
+});
+
+
+
+map.on('zoomend', function () {
+    console.log("Zoom changed!");
+});
+
+function searchPlace(place) {
+    fetch(`https://nominatim.openstreetmap.org/search?q=${place}&format=json`)
+        .then(res => res.json())
+        .then(data => {
+            var lat = data[0].lat;
+            var lng = data[0].lon;
+
+            map.setView([lat, lng], 12);
+
+            L.marker([lat, lng]).addTo(map);
+        });
+}
+
+setInterval(() => {
+    console.log('Hello');
+}, 5000);
+
+
+
+
+
+
+
+
+
+
+</script>
+
+</body>
+</html>

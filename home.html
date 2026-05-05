@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BRS Analytics | Push Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    
+    <style>
+        :root {
+            --brs-pink: #ed008c;
+            --bg-dark: #0f111a;
+            --card-dark: #1a1d29;
+            --side-closed: 75px;
+            --side-open: 260px;
+        }
+
+        body { 
+            background-color: var(--bg-dark); 
+            margin: 0;
+            display: flex;
+            overflow-x: hidden;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        /* --- Sidebar: Push Logic --- */
+        #sidebar {
+            width: var(--side-closed);
+            height: 100vh;
+            background: var(--card-dark);
+            border-right: 1px solid #2d3142;
+            position: fixed;
+            left: 0;
+            top: 0;
+            transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            overflow: hidden;
+            z-index: 1000;
+        }
+
+        /* Expand Sidebar on Hover */
+        #sidebar:hover {
+            width: var(--side-open);
+        }
+
+        /* --- Main Content: Dynamic Push --- */
+        #main-content {
+            /* This is the magic part: the margin reacts to the sidebar */
+            margin-left: var(--side-closed);
+            width: calc(100% - var(--side-closed));
+            transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1), 
+                        width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            min-height: 100vh;
+            color: white;
+        }
+
+        /* When the sidebar (sibling) is hovered, push the main content */
+        #sidebar:hover + #main-content {
+            margin-left: var(--side-open);
+            width: calc(100% - var(--side-open));
+        }
+
+        /* --- Nav Items --- */
+        .nav-link {
+            color: #a0aec0;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+
+        .nav-link i {
+            font-size: 1.5rem;
+            min-width: 35px;
+            color: var(--brs-pink);
+            text-align: center;
+        }
+
+        .nav-link span {
+            margin-left: 20px;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        #sidebar:hover .nav-link span {
+            opacity: 1;
+        }
+
+        .nav-link:hover {
+            background: rgba(237, 0, 140, 0.1);
+            color: white;
+            border-left: 4px solid var(--brs-pink);
+        }
+
+        /* --- Dashboard Elements --- */
+        .card { background: var(--card-dark); border: 1px solid #2d3142; border-radius: 12px; }
+        .form-select { background: #2d3142; color: white !important; border: 1px solid #3f445e; }
+        .btn-brs { background: var(--brs-pink); color: white; border: none; font-weight: bold; }
+    </style>
+
+    <style>
+        /* Pulsating animation for the icons */
+@keyframes icon-pulse {
+    0% { transform: scale(1); filter: drop-shadow(0 0 0px var(--brs-pink)); }
+    50% { transform: scale(1.1); filter: drop-shadow(0 0 8px var(--brs-pink)); }
+    100% { transform: scale(1); filter: drop-shadow(0 0 0px var(--brs-pink)); }
+}
+
+.stat-banner {
+    background: rgba(25, 28, 41, 0.8);
+    border: 1px solid rgba(237, 0, 140, 0.2);
+    border-radius: 16px;
+    padding: 20px;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.stat-banner:hover {
+    border-color: var(--brs-pink);
+    transform: translateY(-5px);
+    background: rgba(25, 28, 41, 1);
+}
+
+.stat-icon {
+    font-size: 2.5rem;
+    color: var(--brs-pink);
+    animation: icon-pulse 3s infinite ease-in-out;
+}
+
+.stat-figure {
+    font-size: 1.8rem;
+    font-weight: 800;
+    margin-bottom: 0;
+    letter-spacing: -1px;
+}
+
+.stat-label {
+    color: #a0aec0;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    font-weight: 600;
+}
+    </style>
+</head>
+<body>
+
+    <nav id="sidebar">
+        <div class="p-3 mb-4 text-center border-bottom border-secondary">
+            <i class="bi bi-shield-shaded text-white fs-3"></i>
+        </div>
+
+        <a href="#" class="nav-link"><i class="bi bi-speedometer2"></i> <span>Dashboard</span></a>
+        <a href="#" class="nav-link"><i class="bi bi-geo-alt"></i> <span>Map Analysis</span></a>
+        <a href="#" class="nav-link"><i class="bi bi-people"></i> <span>Voter Data</span></a>
+        <a href="#" class="nav-link"><i class="bi bi-file-earmark-text"></i> <span>Reports</span></a>
+        <a href="#" class="nav-link"><i class="bi bi-gear"></i> <span>Settings</span></a>
+    </nav>
+
+    <div id="main-content">
+        <header class="p-3 px-4 border-bottom border-secondary d-flex justify-content-between align-items-center">
+            <h5 class="m-0 fw-bold">BRS COMMAND CENTER</h5>
+            <div class="badge bg-outline-pink border border-pink text-pink" style="color:var(--brs-pink)">ONLINE</div>
+        </header>
+
+        <div class="container-fluid p-4">
+            <div class="row mb-4">
+                <div class="col-12">
+                    <div class="card p-3 shadow-lg">
+                        <div class="row g-3">
+                            <div class="col-md-5">
+                                <label class="small text-secondary">CONSTITUENCY</label>
+                                <select class="form-select"><option>Gajwel</option></select>
+                            </div>
+                            <div class="col-md-5">
+                                <label class="small text-secondary">MANDAL</label>
+                                <select class="form-select"><option>All Mandals</option></select>
+                            </div>
+                            <div class="col-md-2 d-flex align-items-end">
+                                <button class="btn btn-brs w-100 py-2">LOAD DATA</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-4 mb-4">
+    <div class="col-xl-3 col-md-6">
+        <div class="stat-banner d-flex align-items-center">
+            <div class="stat-icon me-3">
+                <i class="bi bi-people-fill"></i>
+            </div>
+            <div>
+                <p class="stat-label">Total Registered</p>
+                <h3 class="stat-figure counter-value" data-target="125400">0</h3>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6">
+        <div class="stat-banner d-flex align-items-center">
+            <div class="stat-icon me-3" style="animation-delay: 0.5s;">
+                <i class="bi bi-person-check-fill"></i>
+            </div>
+            <div>
+                <p class="stat-label">Active Karyakarta</p>
+                <h3 class="stat-figure counter-value" data-target="45200">0</h3>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6">
+        <div class="stat-banner d-flex align-items-center">
+            <div class="stat-icon me-3" style="animation-delay: 1s;">
+                <i class="bi bi-graph-up-arrow"></i>
+            </div>
+            <div>
+                <p class="stat-label">Monthly Growth</p>
+                <h3 class="stat-figure">+<span class="counter-value" data-target="12">0</span>%</h3>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6">
+        <div class="stat-banner d-flex align-items-center">
+            <div class="stat-icon me-3" style="animation-delay: 1.5s;">
+                <i class="bi bi-broadcast-pin"></i>
+            </div>
+            <div>
+                <p class="stat-label">Mandal Coverage</p>
+                <h3 class="stat-figure"><span class="counter-value" data-target="98">0</span>%</h3>
+            </div>
+        </div>
+    </div>
+</div>
+
+            <div class="row mb-4">
+                <div class="col-md-8 mb-3 mb-md-0">
+                    <div class="card p-4">
+                        <h6 class="text-secondary small fw-bold">ACTIVITY MOTION</h6>
+                        <div id="motionChart"></div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card p-4">
+                        <h6 class="text-secondary small fw-bold">DISTRIBUTION</h6>
+                        <div id="pieChart"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-12">
+                    <div class="card p-4">
+                        <h6 class="text-secondary small fw-bold">REGIONAL MAP</h6>
+                        <div style="height: 300px; background: #0b0d14; border-radius: 8px;" class="d-flex align-items-center justify-content-center">
+                            <span class="text-secondary">Map Engine Integrated</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+    <script>
+        // Motion Chart
+        var options = {
+            series: [{ name: 'Growth', data: [31, 40, 28, 51, 42, 109, 100] }],
+            chart: { height: 280, type: 'area', theme: {mode: 'dark'}, toolbar: {show: false} },
+            colors: ['#ed008c'],
+            stroke: { curve: 'smooth' }
+        };
+        new ApexCharts(document.querySelector("#motionChart"), options).render();
+
+        // Pie Chart
+        var pieOptions = {
+            series: [70, 30],
+            chart: { type: 'donut', height: 280, theme: {mode: 'dark'} },
+            colors: ['#ed008c', '#ffffff'],
+            labels: ['Active', 'Neutral'],
+            legend: { position: 'bottom' }
+        };
+        new ApexCharts(document.querySelector("#pieChart"), pieOptions).render();
+    </script>
+
+
+
+    <script>
+        function animateCounters() {
+            const counters = document.querySelectorAll('.counter-value');
+            const speed = 200; // The lower the slower
+
+            counters.forEach(counter => {
+                const updateCount = () => {
+                    const target = +counter.getAttribute('data-target');
+                    const count = +counter.innerText.replace(',', '');
+                    const inc = target / speed;
+
+                    if (count < target) {
+                        counter.innerText = Math.ceil(count + inc).toLocaleString();
+                        setTimeout(updateCount, 1);
+                    } else {
+                        counter.innerText = target.toLocaleString();
+                    }
+                };
+                updateCount();
+            });
+        }
+
+        // Run on page load
+        document.addEventListener('DOMContentLoaded', animateCounters);
+
+        // Run this function whenever your Filter Button is clicked
+        function onFilterRefresh() {
+            // Simulate updating new target values
+            document.querySelector('[data-target="125400"]').setAttribute('data-target', Math.floor(Math.random() * 200000));
+            // Trigger animation
+            animateCounters();
+        }
+    </script>
+
+
+
+
+</body>
+</html>

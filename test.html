@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BioSync | Professional Attendance</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body { background: #f4f7f6; font-family: 'Inter', sans-serif; }
+        .camera-container { position: relative; width: 640px; height: 480px; background: #000; border-radius: 20px; overflow: hidden; border: 4px solid #fff; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+        
+        /* The Oval Overlay */
+        .face-oval {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 280px; height: 380px; border: 2px dashed rgba(255, 255, 255, 0.5);
+            border-radius: 50% / 50%; pointer-events: none; transition: all 0.3s;
+        }
+        .oval-active { border: 3px solid #00ff88; box-shadow: 0 0 20px rgba(0, 255, 136, 0.4); }
+        
+        .status-badge { position: absolute; top: 20px; right: 20px; padding: 8px 15px; border-radius: 50px; font-weight: 600; font-size: 0.8rem; text-transform: uppercase; }
+        .sidebar-card { border: none; border-radius: 20px; background: white; height: 100%; }
+    </style>
+</head>
+<body>
+
+<div class="container-fluid py-5">
+    <div class="row justify-content-center g-4">
+        <div class="col-lg-7">
+            <div class="camera-container mx-auto">
+                <video id="video" autoplay muted></video>
+                <div id="oval" class="face-oval"></div>
+                <div id="movement-status" class="status-badge bg-dark text-white">Initializing...</div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card sidebar-card shadow-sm p-4">
+                <h3 class="fw-bold text-primary mb-4"><i class="fas fa-fingerprint me-2"></i>BioSync AI</h3>
+                
+                <ul class="nav nav-pills mb-4 bg-light p-1 rounded-pill" id="pills-tab" role="tablist">
+                    <li class="nav-item flex-fill" role="presentation">
+                        <button class="nav-link active rounded-pill w-100" id="reg-tab" data-bs-toggle="pill" data-bs-target="#pills-reg">Register</button>
+                    </li>
+                    <li class="nav-item flex-fill" role="presentation">
+                        <button class="nav-link rounded-pill w-100" id="rec-tab" data-bs-toggle="pill" data-bs-target="#pills-rec">Recognize</button>
+                    </li>
+                </ul>
+
+                <div class="tab-content" id="pills-tabContent">
+                    <div class="tab-pane fade show active" id="pills-reg">
+                        <div class="mb-3">
+                            <label class="form-label text-muted small fw-bold">Employee ID</label>
+                            <input type="text" id="empId" class="form-control form-control-lg border-0 bg-light" placeholder="e.g. YO4-101">
+                        </div>
+                        <div class="mb-4">
+                            <label class="form-label text-muted small fw-bold">Full Name</label>
+                            <input type="text" id="empName" class="form-control form-control-lg border-0 bg-light" placeholder="John Doe">
+                        </div>
+                        <button id="btnAction" class="btn btn-primary btn-lg w-100 rounded-pill shadow-sm py-3" disabled>
+                            Wait for Face Alignment...
+                        </button>
+                    </div>
+                    
+                    <div class="tab-pane fade" id="pills-rec">
+                        <p class="text-muted">Look into the camera and hold steady for automatic recognition.</p>
+                        <div id="recLog" class="list-group small">
+                            </div>
+                    </div>
+                </div>
+                
+                <div id="finalStatus" class="mt-4 p-3 rounded-3 d-none"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+<script>
+    const video = document.getElementById('video');
+const oval = document.getElementById('oval');
+const moveStatus = document.getElementById('movement-status');
+const btnAction = document.getElementById('btnAction');
+let lastDescriptor = null;
+let modelsLoaded = false;
+
+// 1. Improved Model Loading
+async function init() {
+    try {
+        console.log("Loading AI Models...");
+        const MODEL_URL = 'https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@master/weights';
+        
+        await faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL);
+        await faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL);
+        await faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL);
+        
+        modelsLoaded = true;
+        console.log("Models Loaded Successfully");
+        startVideo();
+    } catch (err) {
+        moveStatus.innerText = "Model Load Error";
+        console.error("Model Loading Failed:", err);
+    }
+}
+
+function startVideo() {
+    navigator.mediaDevices.getUserMedia({ video: {} })
+        .then(stream => {
+            video.srcObject = stream;
+            // Wait for video to actually start playing before detecting
+            video.onplay = () => {
+                moveStatus.innerText = "Scanning...";
+                detectFace();
+            };
+        })
+        .catch(err => {
+            moveStatus.innerText = "Camera Denied";
+            console.error(err);
+        });
+}
+
+// 2. Detection Loop with higher sensitivity
+async function detectFace() {
+    if (!modelsLoaded) return;
+
+    // Use TinyFaceDetector for speed on web
+    const detection = await faceapi.detectSingleFace(video, new faceapi.TinyFaceDetectorOptions({
+        inputSize: 224, // Increased from 128 for better accuracy
+        scoreThreshold: 0.5
+    }))
+    .withFaceLandmarks()
+    .withFaceDescriptor();
+
+    if (detection) {
+        const box = detection.detection.box;
+        
+        // Calculate Center relative to video feed
+        const xCenter = box.x + box.width / 2;
+        const yCenter = box.y + box.height / 2;
+
+        // OVAL BOUNDS: Face must be roughly in the middle 40% of the screen
+        const isCentered = (xCenter > 220 && xCenter < 420 && yCenter > 180 && yCenter < 300);
+        
+        // Movement/Steady Check
+        let isSteady = false;
+        if (lastDescriptor) {
+            const distance = faceapi.euclideanDistance(lastDescriptor, detection.descriptor);
+            isSteady = distance < 0.12; // Lower is stricter
+        }
+        lastDescriptor = detection.descriptor;
+
+        if (isCentered && isSteady) {
+            oval.style.borderColor = "#00ff88"; // Neon Green
+            oval.style.boxShadow = "0 0 20px #00ff88";
+            moveStatus.innerText = "Ready to Register";
+            moveStatus.className = "status-badge bg-success";
+            btnAction.disabled = false;
+            btnAction.innerText = "Register Biometrics";
+        } else {
+            oval.style.borderColor = "rgba(255, 255, 255, 0.5)";
+            oval.style.boxShadow = "none";
+            moveStatus.innerText = !isCentered ? "Align Face to Center" : "Hold Steady...";
+            moveStatus.className = "status-badge bg-warning text-dark";
+            btnAction.disabled = true;
+        }
+    } else {
+        moveStatus.innerText = "Face Not Visible";
+        moveStatus.className = "status-badge bg-danger";
+        btnAction.disabled = true;
+    }
+
+    // Run next frame
+    requestAnimationFrame(detectFace);
+}
+
+// Start the process
+init();
+</script>
+</body>
+</html>
